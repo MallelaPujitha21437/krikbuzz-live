@@ -110,6 +110,46 @@ public class LiveMatchWebSocketHandler extends TextWebSocketHandler {
 		}
 	}
 
+	public void broadcastCommentary(String matchId, BallResponse ball) {
+
+		Set<WebSocketSession> matchSessions = sessions.get(matchId);
+
+		if (matchSessions == null) {
+			return;
+		}
+
+		for (WebSocketSession session : matchSessions) {
+
+			if (session.isOpen()) {
+				try {
+					sendCommentary(session, ball);
+
+				} catch (IOException exception) {
+
+					try {
+						session.close();
+					} catch (IOException ignored) {
+						// Session cleanup happens on connection close.
+					}
+				}
+			}
+		}
+	}
+
+	private void sendCommentary(WebSocketSession session, BallResponse ball) throws IOException {
+
+		var message = Map.of("type", "commentary", "seq", ball.getSeq(), "data", ball);
+
+		String json = objectMapper.writeValueAsString(message);
+
+		synchronized (session) {
+
+			if (session.isOpen()) {
+				session.sendMessage(new TextMessage(json));
+			}
+		}
+	}
+
 	private void sendBall(WebSocketSession session, BallResponse ball) throws IOException {
 
 		var message = Map.of("type", "ball", "seq", ball.getSeq(), "data", ball);

@@ -3,6 +3,8 @@ package com.krikbuzz.live.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.krikbuzz.live.dto.BallResponse;
 import com.krikbuzz.live.entity.Ball;
@@ -17,13 +19,15 @@ public class BallBroadcastService {
 	private final BallRepository ballRepository;
 	private final MatchRepository matchRepository;
 	private final LiveMatchWebSocketHandler webSocketHandler;
+	private final AsyncCommentaryService asyncCommentaryService;
 
 	public BallBroadcastService(BallRepository ballRepository, MatchRepository matchRepository,
-			LiveMatchWebSocketHandler webSocketHandler) {
+			LiveMatchWebSocketHandler webSocketHandler, AsyncCommentaryService asyncCommentaryService) {
 
 		this.ballRepository = ballRepository;
 		this.matchRepository = matchRepository;
 		this.webSocketHandler = webSocketHandler;
+		this.asyncCommentaryService = asyncCommentaryService;
 	}
 
 	@Transactional
@@ -43,14 +47,25 @@ public class BallBroadcastService {
 				savedBall.getWicket(), savedBall.getExtras(), savedBall.getExtraType(), savedBall.getLegalDelivery(),
 				savedBall.getBatsman(), savedBall.getBowler(), savedBall.getCommentary(), savedBall.getCreatedAt());
 
-		org.springframework.transaction.support.TransactionSynchronizationManager
-				.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 
-					@Override
-					public void afterCommit() {
-						webSocketHandler.broadcastBall(matchId, response);
-					}
-				});
+			@Override
+			public void afterCommit() {
+
+				try {
+					webSocketHandler.broadcastBall(matchId, response);
+				} catch (Exception exception) {
+					System.err.println("Ball broadcast failed: " + exception.getMessage());
+				}
+
+				try {
+					asyncCommentaryService.generateCommentary(savedBall.getId());
+				} catch (Exception exception) {
+					System.err.println("AI commentary scheduling failed: " + exception.getMessage());
+				}
+			}
+		});
+
 		return response;
 	}
 }

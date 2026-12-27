@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import './App.css';
 
@@ -8,6 +7,11 @@ function App() {
     const [error, setError] = useState('');
     const [lastUpdated, setLastUpdated] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
+
+    const [demoMatch, setDemoMatch] = useState(null);
+    const [demoScore, setDemoScore] = useState(null);
+    const [demoBalls, setDemoBalls] = useState([]);
+    const [demoError, setDemoError] = useState('');
 
     const fetchMatches = async () => {
         try {
@@ -32,12 +36,60 @@ function App() {
         }
     };
 
+    const fetchDemoMatch = async () => {
+        try {
+            const matchesResponse = await fetch('/api/matches');
+
+            if (!matchesResponse.ok) {
+                throw new Error('Unable to fetch Krikbuzz match');
+            }
+
+            const backendMatches = await matchesResponse.json();
+            const match = backendMatches.find(item => item.id === 'demo-t20');
+
+            if (!match) {
+                throw new Error('Demo T20 match not found');
+            }
+
+            const innings = match.currentInnings || 1;
+
+            const [scoreResponse, ballsResponse] = await Promise.all([
+                fetch(`/api/matches/demo-t20/score?innings=${innings}`),
+                fetch('/api/matches/demo-t20/balls?since=0')
+            ]);
+
+            if (!scoreResponse.ok || !ballsResponse.ok) {
+                throw new Error('Unable to load live score');
+            }
+
+            const score = await scoreResponse.json();
+            const balls = await ballsResponse.json();
+
+            setDemoMatch(match);
+            setDemoScore(score);
+
+            const currentInningsBalls = Array.isArray(balls)
+                ? balls.filter(ball => ball.innings === innings)
+                : [];
+
+            setDemoBalls(currentInningsBalls.slice(-6));
+            setDemoError('');
+        } catch (err) {
+            setDemoError(err.message || 'Unable to load demo match');
+        }
+    };
+
     useEffect(() => {
         fetchMatches();
+        fetchDemoMatch();
 
-        const interval = setInterval(fetchMatches, 60000);
+        const matchesInterval = setInterval(fetchMatches, 60000);
+        const demoInterval = setInterval(fetchDemoMatch, 3000);
 
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(matchesInterval);
+            clearInterval(demoInterval);
+        };
     }, []);
 
     return (
@@ -73,6 +125,72 @@ function App() {
                 </section>
 
                 <section className="match-section" id="score">
+                    <div className="section-heading">
+                        <h2>Krikbuzz Live T20</h2>
+                        <span className="match-status live">● DEMO LIVE</span>
+                    </div>
+
+                    {demoError && <p>{demoError}</p>}
+
+                    {demoMatch && demoScore && (
+                        <div className="match-card">
+                            <div className="match-info">
+                                <span>MEN'S T20 • INDIA vs AUSTRALIA</span>
+                                <span>{demoMatch.venue}</span>
+                            </div>
+
+                            <div className="teams">
+                                <div className="team">
+                                    <div className="team-flag">🇮🇳</div>
+                                    <h2>{demoMatch.teamA}</h2>
+                                </div>
+
+                                <div className="team">
+                                    <div className="team-flag">🇦🇺</div>
+                                    <h2>{demoMatch.teamB}</h2>
+                                </div>
+                            </div>
+
+                            <div className="innings-scores">
+                                <h2>
+                                    {demoScore.totalRuns}/{demoScore.wickets}
+                                </h2>
+                                <p>
+                                    Innings {demoScore.innings} · {demoScore.overs} overs
+                                </p>
+                                <p>
+                                    {demoMatch.status === 'COMPLETED'
+                                        ? 'Match completed'
+                                        : 'Live score updates automatically'}
+                                </p>
+                            </div>
+
+                            <div className="match-footer">
+                                <span>Recent deliveries</span>
+                                <span>{demoBalls.length} balls shown</span>
+                            </div>
+
+                            <div className="innings-scores">
+                                {demoBalls.length > 0 ? (
+                                    demoBalls.map(ball => (
+                                        <p key={ball.id}>
+                                            <strong>
+                                                {ball.overNumber}.{ball.ballNumber}
+                                            </strong>
+                                            {' — '}
+                                            {ball.commentary ||
+                                                (ball.wicket
+                                                    ? 'Wicket'
+                                                    : `${ball.runs} run(s)`)}
+                                        </p>
+                                    ))
+                                ) : (
+                                    <p>Waiting for the first delivery...</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     <div className="section-heading">
                         <h2>Live Cricket Matches</h2>
 

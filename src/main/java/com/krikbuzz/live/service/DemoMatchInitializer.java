@@ -1,4 +1,3 @@
-
 package com.krikbuzz.live.service;
 
 import org.springframework.boot.CommandLineRunner;
@@ -20,22 +19,40 @@ public class DemoMatchInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
 
-        if (matchRepository.existsById("demo")) {
-            System.out.println("Demo match already exists.");
+        createMatchIfMissing(
+            "demo",
+            "India",
+            "Australia",
+            "Narendra Modi Stadium"
+        );
+
+        createMatchIfMissing(
+            "demo-t20",
+            "India",
+            "Australia",
+            "Narendra Modi Stadium"
+        );
+    }
+
+    private void createMatchIfMissing(
+            String id, String teamA, String teamB, String venue) {
+
+        if (matchRepository.existsById(id)) {
+            System.out.println(id + " already exists.");
             return;
         }
 
         Match match = new Match();
 
-        match.setId("demo");
-        match.setTeamA("India");
-        match.setTeamB("Australia");
-        match.setVenue("Narendra Modi Stadium");
+        match.setId(id);
+        match.setTeamA(teamA);
+        match.setTeamB(teamB);
+        match.setVenue(venue);
         match.setStatus(MatchStatus.LIVE);
         match.setCurrentInnings(1);
 
         matchRepository.save(match);
 
-        System.out.println("Demo match created successfully.");
+        System.out.println(id + " created successfully.");
     }
 }

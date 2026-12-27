@@ -3,144 +3,219 @@ package com.krikbuzz.live.service;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.beans.factory.annotation.Value;
 
+import com.krikbuzz.live.dto.BallResponse;
 import com.krikbuzz.live.entity.Ball;
 import com.krikbuzz.live.entity.Match;
+import com.krikbuzz.live.entity.MatchStatus;
 import com.krikbuzz.live.repository.BallRepository;
 import com.krikbuzz.live.repository.MatchRepository;
-import com.krikbuzz.live.dto.BallResponse;
 
 @Service
 public class DemoMatchSimulator {
 
-	private final BallRepository ballRepository;
-	private final MatchRepository matchRepository;
-	private final BallBroadcastService ballBroadcastService;
-	private final PredictionService predictionService;
-	@Value("${app.simulator.enabled:false}")
-	private boolean simulatorEnabled;
+    private final BallRepository ballRepository;
+    private final MatchRepository matchRepository;
+    private final BallBroadcastService ballBroadcastService;
+    private final PredictionService predictionService;
 
-	public DemoMatchSimulator(BallRepository ballRepository, MatchRepository matchRepository,
-			BallBroadcastService ballBroadcastService, PredictionService predictionService) {
+    @Value("${app.simulator.enabled:false}")
+    private boolean simulatorEnabled;
 
-		this.ballRepository = ballRepository;
-		this.matchRepository = matchRepository;
-		this.ballBroadcastService = ballBroadcastService;
-		this.predictionService = predictionService;
-	}
+    public DemoMatchSimulator(
+            BallRepository ballRepository,
+            MatchRepository matchRepository,
+            BallBroadcastService ballBroadcastService,
+            PredictionService predictionService) {
 
-	// Automatically generate a delivery every 3 seconds.
-	@Scheduled(fixedDelay = 3000)
-	public void simulateDemoMatch() {
+        this.ballRepository = ballRepository;
+        this.matchRepository = matchRepository;
+        this.ballBroadcastService = ballBroadcastService;
+        this.predictionService = predictionService;
+    }
 
-		if (!simulatorEnabled) {
-			return;
-		}
+    @Scheduled(fixedDelay = 3000)
+    public void simulateDemoMatch() {
 
-		try {
-			simulateNextBall("demo");
-		} catch (Exception exception) {
-			System.err.println("Demo simulator error: " + exception.getMessage());
-		}
-	}
+        if (!simulatorEnabled) {
+            return;
+        }
 
-	// Generate and save the next delivery.
-	public synchronized BallResponse simulateNextBall(String matchId) {
+        try {
+            simulateNextBall("demo-t20");
+        } catch (Exception exception) {
+            System.err.println("Simulator error: " + exception.getMessage());
+        }
+    }
 
-		Match match = matchRepository.findById(matchId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match not found"));
+    public synchronized BallResponse simulateNextBall(String matchId) {
 
-		if (match.getStatus() == null || !match.getStatus().name().equals("LIVE")) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Match is not live");
-		}
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Match not found"));
 
-		Ball lastBall = ballRepository.findTopByMatchIdOrderBySeqDesc(matchId);
+        if (match.getStatus() != MatchStatus.LIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Match is not live");
+        }
 
-		int seq = lastBall == null ? 1 : lastBall.getSeq() + 1;
-		int innings = match.getCurrentInnings();
+        int innings = match.getCurrentInnings();
 
-		int overNumber = 0;
-		int legalBallCount = 0;
+        List<Ball> inningsBalls =
+                ballRepository.findByMatchIdAndInningsOrderBySeqAsc(
+                        matchId, innings);
 
-		// Continue from the last saved delivery.
-		if (lastBall != null && lastBall.getInnings().equals(innings)) {
+        int currentRuns = inningsBalls.stream()
+                .mapToInt(b -> value(b.getRuns()) + value(b.getExtras()))
+                .sum();
 
-			overNumber = lastBall.getOverNumber();
+        int wickets = (int) inningsBalls.stream()
+                .filter(b -> Boolean.TRUE.equals(b.getWicket()))
+                .count();
 
-			List<Ball> overBalls = ballRepository.findByMatchIdAndInningsAndOverNumberOrderBySeqAsc(matchId, innings,
-					overNumber);
+        int legalBalls = (int) inningsBalls.stream()
+                .filter(b -> Boolean.TRUE.equals(b.getLegalDelivery()))
+                .count();
 
-			legalBallCount = (int) overBalls.stream().filter(ball -> Boolean.TRUE.equals(ball.getLegalDelivery()))
-					.count();
+        int firstInningsRuns = 0;
 
-			// Start the next over after six legal deliveries.
-			if (legalBallCount >= 6) {
-				overNumber++;
-				legalBallCount = 0;
-			}
-		}
+        if (innings == 2) {
+            firstInningsRuns = ballRepository
+                    .findByMatchIdAndInningsOrderBySeqAsc(matchId, 1)
+                    .stream()
+                    .mapToInt(b -> value(b.getRuns()) + value(b.getExtras()))
+                    .sum();
+        }
 
-		Ball ball = new Ball();
+        // Check whether the current innings has already ended.
+        if (legalBalls >= 120 || wickets >= 10
+                || (innings == 2 && currentRuns > firstInningsRuns)) {
 
-		ball.setMatch(match);
-		ball.setSeq(seq);
-		ball.setInnings(innings);
-		ball.setOverNumber(overNumber);
-		ball.setBallNumber(legalBallCount + 1);
+            finishOrChangeInnings(match, innings);
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Innings ended. Match state updated.");
+        }
 
-		ball.setBatsman("Indian Batter");
-		ball.setBowler("Australian Bowler");
+        Ball lastBall = ballRepository.findTopByMatchIdOrderBySeqDesc(matchId);
 
-		ball.setRuns(0);
-		ball.setExtras(0);
-		ball.setWicket(false);
-		ball.setLegalDelivery(true);
+        int seq = lastBall == null ? 1 : lastBall.getSeq() + 1;
 
-		// Generate a random cricket delivery.
-		int outcome = ThreadLocalRandom.current().nextInt(100);
+        int overNumber = legalBalls / 6;
+        int ballNumber = (legalBalls % 6) + 1;
 
-		if (outcome < 4) {
+        Ball ball = new Ball();
 
-			// Wide: does not count as a legal delivery.
-			ball.setExtras(1);
-			ball.setExtraType("WIDE");
-			ball.setLegalDelivery(false);
+        ball.setMatch(match);
+        ball.setSeq(seq);
+        ball.setInnings(innings);
+        ball.setOverNumber(overNumber);
+        ball.setBallNumber(ballNumber);
 
-		} else if (outcome < 7) {
+        if (innings == 1) {
+            ball.setBatsman("Indian Batter");
+            ball.setBowler("Australian Bowler");
+        } else {
+            ball.setBatsman("Australian Batter");
+            ball.setBowler("Indian Bowler");
+        }
 
-			// No-ball: does not count as a legal delivery.
-			ball.setExtras(1);
-			ball.setExtraType("NO_BALL");
-			ball.setLegalDelivery(false);
+        ball.setRuns(0);
+        ball.setExtras(0);
+        ball.setWicket(false);
+        ball.setLegalDelivery(true);
 
-		} else {
+        int outcome = ThreadLocalRandom.current().nextInt(100);
 
-			int[] possibleRuns = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6 };
+        if (outcome < 4) {
 
-			int runs = possibleRuns[ThreadLocalRandom.current().nextInt(possibleRuns.length)];
+            ball.setExtras(1);
+            ball.setExtraType("WIDE");
+            ball.setLegalDelivery(false);
 
-			boolean wicket = ThreadLocalRandom.current().nextInt(100) < 3;
+        } else if (outcome < 7) {
 
-			ball.setRuns(wicket ? 0 : runs);
-			ball.setWicket(wicket);
-		}
+            ball.setExtras(1);
+            ball.setExtraType("NO_BALL");
+            ball.setLegalDelivery(false);
 
-		ball.setCommentary("Delivery recorded. AI commentary pending.");
+        } else {
 
-		// Save, broadcast through WebSocket and trigger AI commentary.
-		BallResponse response = ballBroadcastService.saveAndBroadcast(ball);
+            int[] possibleRuns = {
+                0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6
+            };
 
-		// The service settles predictions once six legal balls are saved.
-		predictionService.settleOver(matchId, innings, overNumber);
+            int runs = possibleRuns[
+                    ThreadLocalRandom.current().nextInt(possibleRuns.length)];
 
-		System.out.println("Simulated ball: match=" + matchId + ", innings=" + innings + ", over=" + overNumber
-				+ ", ball=" + (legalBallCount + 1) + ", seq=" + seq);
+            boolean wicket =
+                    wickets < 10 &&
+                    ThreadLocalRandom.current().nextInt(100) < 3;
 
-		return response;
-	}
+            ball.setRuns(wicket ? 0 : runs);
+            ball.setWicket(wicket);
+        }
+
+        ball.setCommentary("Delivery recorded. AI commentary pending.");
+
+        BallResponse response = ballBroadcastService.saveAndBroadcast(ball);
+
+        predictionService.settleOver(matchId, innings, overNumber);
+
+        // Recalculate the innings after saving this delivery.
+        List<Ball> updatedBalls =
+                ballRepository.findByMatchIdAndInningsOrderBySeqAsc(
+                        matchId, innings);
+
+        int updatedRuns = updatedBalls.stream()
+                .mapToInt(b -> value(b.getRuns()) + value(b.getExtras()))
+                .sum();
+
+        int updatedWickets = (int) updatedBalls.stream()
+                .filter(b -> Boolean.TRUE.equals(b.getWicket()))
+                .count();
+
+        int updatedLegalBalls = (int) updatedBalls.stream()
+                .filter(b -> Boolean.TRUE.equals(b.getLegalDelivery()))
+                .count();
+
+        boolean inningsEnded =
+                updatedLegalBalls >= 120 || updatedWickets >= 10;
+
+        boolean chaseWon =
+                innings == 2 && updatedRuns > firstInningsRuns;
+
+        if (inningsEnded || chaseWon) {
+            finishOrChangeInnings(match, innings);
+        }
+
+        System.out.println(
+                "Simulated: " + matchId +
+                ", innings=" + innings +
+                ", over=" + overNumber +
+                ", ball=" + ballNumber);
+
+        return response;
+    }
+
+    private void finishOrChangeInnings(Match match, int innings) {
+
+        if (innings == 1) {
+            match.setCurrentInnings(2);
+            matchRepository.save(match);
+            System.out.println("First innings completed. Second innings started.");
+        } else {
+            match.setStatus(MatchStatus.COMPLETED);
+            matchRepository.save(match);
+            System.out.println("T20 match completed.");
+        }
+    }
+
+    private int value(Integer number) {
+        return number == null ? 0 : number;
+    }
 }

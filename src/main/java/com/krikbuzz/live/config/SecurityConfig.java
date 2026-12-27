@@ -9,65 +9,69 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.List;
 
 import jakarta.servlet.DispatcherType;
 
 @Configuration
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
+	public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+		this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+	}
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http.csrf(csrf -> csrf.disable())
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(
-                                "/api/health",
-                                "/api/cricket/matches",
-                                "/api/auth/signup",
-                                "/api/auth/login",
-                                "/ws",
-                                "/ws/**"
-                        ).permitAll()
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/matches",
-                                "/api/matches/*/score",
-                                "/api/matches/*/balls",
-                                "/api/matches/*/leaderboard"
-                        ).permitAll()
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/matches/*/simulate"
-                        ).hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class
-                );
+		http.cors(cors -> cors
+				.configurationSource(corsConfigurationSource())).csrf(csrf -> csrf
+						.disable())
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+						.requestMatchers("/api/health", "/api/cricket/matches", "/api/auth/signup", "/api/auth/login",
+								"/ws", "/ws/**")
+						.permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/matches", "/api/matches/*/score", "/api/matches/*/balls",
+								"/api/matches/*/leaderboard")
+						.permitAll().requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("ADMIN")
+						.anyRequest().authenticated())
+				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
-        return http.build();
-    }
+		return http.build();
+	}
 
-    @Bean
-    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+	@Bean
+	public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
+			JwtAuthenticationFilter jwtAuthenticationFilter) {
 
-        FilterRegistrationBean<JwtAuthenticationFilter> registration =
-                new FilterRegistrationBean<>();
+		FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>();
 
-        registration.setFilter(jwtAuthenticationFilter);
-        registration.setEnabled(false);
+		registration.setFilter(jwtAuthenticationFilter);
+		registration.setEnabled(false);
 
-        return registration;
-    }
+		return registration;
+	}
+
+	@Bean
+	public CorsConfigurationSource corsConfigurationSource() {
+		CorsConfiguration configuration = new CorsConfiguration();
+
+		String frontendUrl = System.getenv().getOrDefault("FRONTEND_URL", "http://localhost:5173");
+
+		configuration.setAllowedOrigins(List.of(frontendUrl));
+		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		configuration.setAllowedHeaders(List.of("*"));
+		configuration.setAllowCredentials(true);
+
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+		source.registerCorsConfiguration("/**", configuration);
+
+		return source;
+	}
 }

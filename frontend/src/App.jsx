@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import './App.css';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+
 function App() {
     const [matches, setMatches] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -17,7 +19,7 @@ function App() {
         try {
             setRefreshing(true);
 
-            const response = await fetch('/api/cricket/matches');
+            const response = await fetch(`${API_BASE_URL}/api/cricket/matches`);
 
             if (!response.ok) {
                 throw new Error('Unable to fetch live cricket matches');
@@ -38,7 +40,7 @@ function App() {
 
     const fetchDemoMatch = async () => {
         try {
-            const matchesResponse = await fetch('/api/matches');
+            const matchesResponse = await fetch(`${API_BASE_URL}/api/matches`);
 
             if (!matchesResponse.ok) {
                 throw new Error('Unable to fetch Krikbuzz match');
@@ -54,8 +56,8 @@ function App() {
             const innings = match.currentInnings || 1;
 
             const [scoreResponse, ballsResponse] = await Promise.all([
-                fetch(`/api/matches/demo-t20/score?innings=${innings}`),
-                fetch('/api/matches/demo-t20/balls?since=0')
+                fetch(`${API_BASE_URL}/api/matches/demo-t20/score?innings=${innings}`),
+                fetch(`${API_BASE_URL}/api/matches/demo-t20/balls?since=0`)
             ]);
 
             if (!scoreResponse.ok || !ballsResponse.ok) {

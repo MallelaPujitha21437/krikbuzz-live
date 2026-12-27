@@ -1,5 +1,6 @@
-
 package com.krikbuzz.live.service;
+
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -13,9 +14,13 @@ import com.krikbuzz.live.websocket.LiveMatchWebSocketHandler;
 @Service
 public class AsyncCommentaryService {
 
+    private static final long COMMENTARY_INTERVAL_MS = 8000;
+
     private final GroqCommentaryService groqCommentaryService;
     private final BallRepository ballRepository;
     private final LiveMatchWebSocketHandler webSocketHandler;
+
+    private final AtomicLong lastCommentaryRequestAt = new AtomicLong(0);
 
     public AsyncCommentaryService(
             GroqCommentaryService groqCommentaryService,
@@ -32,6 +37,14 @@ public class AsyncCommentaryService {
     public void generateCommentary(Long ballId) {
 
         try {
+            long now = System.currentTimeMillis();
+            long previous = lastCommentaryRequestAt.get();
+
+            if (now - previous < COMMENTARY_INTERVAL_MS
+                    || !lastCommentaryRequestAt.compareAndSet(previous, now)) {
+                return;
+            }
+
             Ball ball = ballRepository.findById(ballId)
                     .orElseThrow(() ->
                             new IllegalArgumentException("Ball not found"));
@@ -44,7 +57,6 @@ public class AsyncCommentaryService {
                     ball.getExtras()
             );
 
-            // Keep commentary within the database column limit.
             if (commentary.length() > 200) {
                 commentary = commentary.substring(0, 200);
             }

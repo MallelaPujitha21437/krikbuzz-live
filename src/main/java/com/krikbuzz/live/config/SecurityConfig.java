@@ -34,6 +34,7 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     "/api/health",
+                    "/api/cricket/matches",
                     "/api/auth/signup",
                     "/api/auth/login",
                     "/ws",

@@ -17,28 +17,36 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
+  width: 100%;
   min-width: 320px;
   min-height: 100vh;
   background: #0b1020;
+  overflow-x: hidden;
 }
 
-button, a {
+button,
+a {
   font: inherit;
 }
 
 .app {
+  width: 100%;
   min-height: 100vh;
 }
 
+/* NAVBAR */
+
 .navbar {
-  height: 75px;
-  padding: 0 8%;
+  min-height: 75px;
+  padding: 0 5%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 25px;
   background: #11182b;
   border-bottom: 1px solid #26314a;
   position: sticky;
@@ -50,6 +58,7 @@ button, a {
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -1px;
+  white-space: nowrap;
 }
 
 .logo-icon {
@@ -63,6 +72,7 @@ button, a {
 .navbar nav {
   display: flex;
   gap: 30px;
+  min-width: 0;
 }
 
 .navbar nav a {
@@ -70,6 +80,7 @@ button, a {
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.2s;
 }
 
@@ -85,91 +96,108 @@ button, a {
   border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
+
+/* WIDE MAIN CONTAINER */
 
 .container {
-  width: 84%;
-  max-width: 1200px;
+  width: 98%;
+  max-width: 2200px;
   margin: 0 auto;
+  padding: 0 28px;
 }
 
+/* WELCOME SECTION */
+
 .welcome {
-  min-height: 290px;
-  margin-top: 35px;
-  padding: 55px;
+  width: 100%;
+  min-height: 310px;
+  margin-top: 30px;
+  padding: 60px 65px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 35px;
   background: linear-gradient(120deg, #172c39, #14223a 60%, #20234b);
   border: 1px solid #2c4057;
-  border-radius: 18px;
+  border-radius: 20px;
 }
 
 .eyebrow {
   color: #27d17f;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 2px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .welcome h1 {
-  font-size: clamp(30px, 4vw, 45px);
+  font-size: clamp(32px, 3.5vw, 52px);
   font-weight: 800;
   letter-spacing: -2px;
-  margin-bottom: 15px;
+  margin-bottom: 18px;
 }
 
 .welcome-text {
-  max-width: 550px;
+  max-width: 650px;
   color: #b7c4d5;
   line-height: 1.8;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .cricket-icon {
-  font-size: 100px;
+  font-size: 115px;
+  flex-shrink: 0;
   filter: drop-shadow(0 8px 20px #27d17f44);
 }
 
+/* MATCH SECTION */
+
 .match-section {
+  width: 100%;
   margin-top: 45px;
+  min-width: 0;
 }
 
 .section-heading {
   display: flex;
   align-items: center;
   gap: 15px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .section-heading h2,
 .features > h2 {
-  font-size: 23px;
+  font-size: 25px;
   font-weight: 700;
 }
 
 .live-label {
   color: #ff626d;
   background: #3b1e2b;
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
 .match-card {
-  padding: 28px 35px;
+  width: 100%;
+  min-width: 0;
+  padding: 35px 45px;
   background: #141d31;
   border: 1px solid #2b3852;
-  border-radius: 16px;
+  border-radius: 18px;
 }
 
 .match-info {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   color: #8795ac;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
 }
@@ -177,133 +205,213 @@ button, a {
 .teams {
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  padding: 35px 0;
+  justify-content: space-evenly;
+  gap: 30px;
+  padding: 45px 0;
 }
 
 .team {
   text-align: center;
-  min-width: 120px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .team-flag {
-  font-size: 42px;
-  margin-bottom: 10px;
+  font-size: 48px;
+  margin-bottom: 14px;
 }
 
 .team h2 {
-  font-size: 20px;
-  margin-bottom: 9px;
+  font-size: 24px;
+  margin-bottom: 12px;
 }
 
 .team p {
   color: #27d17f;
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 800;
 }
 
 .versus {
   color: #71809b;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .match-footer {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   border-top: 1px solid #2b3852;
-  padding-top: 18px;
+  padding-top: 20px;
   color: #a9b5c8;
-  font-size: 13px;
+  font-size: 14px;
 }
 
+/* FEATURE SECTION */
+
 .features {
-  margin-top: 50px;
-  margin-bottom: 50px;
+  width: 100%;
+  margin-top: 55px;
+  margin-bottom: 55px;
+  min-width: 0;
 }
 
 .features > h2 {
-  margin-bottom: 22px;
+  margin-bottom: 25px;
 }
 
 .feature-grid {
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
 }
 
 .feature-card {
-  min-height: 175px;
-  padding: 25px 20px;
-  background: #141d31;
+  width: 100%;
+  min-width: 0;
+  min-height: 230px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: linear-gradient(145deg, #17233a, #141d31);
   border: 1px solid #2b3852;
-  border-radius: 14px;
-  transition: transform 0.2s, border-color 0.2s;
+  border-radius: 18px;
+  overflow-wrap: break-word;
+  transition: transform 0.25s ease, border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .feature-card:hover {
   transform: translateY(-5px);
   border-color: #27d17f;
+  box-shadow: 0 10px 25px #00000030;
 }
 
 .feature-card > span {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 30px;
+  background: #25354a;
+  border-radius: 14px;
+  margin-bottom: 24px;
 }
 
 .feature-card h3 {
-  font-size: 15px;
-  margin: 17px 0 10px;
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 700;
+  margin-bottom: 13px;
+  color: #f5f7fa;
 }
 
 .feature-card p {
-  color: #9aa8bd;
-  font-size: 12px;
-  line-height: 1.7;
+  color: #a9b5c8;
+  font-size: 14px;
+  line-height: 1.8;
 }
 
+/* FOOTER */
+
 footer {
-  padding: 25px;
+  padding: 28px;
   text-align: center;
   color: #8190a8;
   border-top: 1px solid #26314a;
-  font-size: 13px;
+  font-size: 14px;
 }
 
-@media (max-width: 900px) {
-  .feature-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+/* LAPTOP */
 
+@media (max-width: 1200px) {
   .container {
-    width: 90%;
+    width: 98%;
+    padding: 0 20px;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .feature-card {
+    min-height: 210px;
   }
 }
+
+/* TABLET */
+
+@media (max-width: 800px) {
+  .navbar {
+    padding: 15px 3%;
+    flex-wrap: wrap;
+  }
+
+  .navbar nav {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .welcome {
+    padding: 40px 30px;
+  }
+
+  .cricket-icon {
+    font-size: 80px;
+  }
+
+  .match-card {
+    padding: 28px 22px;
+  }
+}
+
+/* MOBILE */
 
 @media (max-width: 600px) {
+  .container {
+    width: 100%;
+    padding: 0 12px;
+  }
+
   .navbar {
-    padding: 0 5%;
-    height: auto;
+    padding: 14px 4%;
     min-height: 70px;
-    flex-wrap: wrap;
-    gap: 15px;
+    gap: 12px;
   }
 
   .navbar nav {
     order: 3;
     width: 100%;
+    flex-wrap: nowrap;
     overflow-x: auto;
     padding: 10px 0 15px;
     gap: 20px;
   }
 
   .navbar nav a {
-    white-space: nowrap;
     font-size: 12px;
   }
 
   .welcome {
+    min-height: 220px;
     padding: 30px 22px;
     margin-top: 20px;
+  }
+
+  .welcome h1 {
+    font-size: 30px;
+  }
+
+  .welcome-text {
+    font-size: 14px;
   }
 
   .cricket-icon {
@@ -315,19 +423,152 @@ footer {
   }
 
   .match-info {
-    gap: 15px;
     font-size: 9px;
+  }
+
+  .teams {
+    gap: 8px;
+    padding: 30px 0;
   }
 
   .team p {
     font-size: 20px;
   }
 
+  .team h2 {
+    font-size: 16px;
+  }
+
   .team-flag {
     font-size: 32px;
   }
 
-  .feature-grid {
-    grid-template-columns: 1fr;
+  .versus {
+    font-size: 12px;
   }
+
+  .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .feature-card {
+    min-height: 180px;
+    padding: 24px;
+  }
+}
+
+
+/* LIVE MATCHES - WIDE RESPONSIVE GRID */
+
+.matches-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: stretch;
+}
+
+.matches-grid .match-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 340px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.matches-grid .match-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.6;
+}
+
+.matches-grid .teams {
+  width: 100%;
+  justify-content: space-around;
+  gap: 24px;
+  padding: 30px 0;
+}
+
+.matches-grid .team {
+  flex: 1;
+  min-width: 0;
+}
+
+.matches-grid .team h2 {
+  overflow-wrap: anywhere;
+}
+
+.matches-grid .innings-scores {
+  width: 100%;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #d5deed;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.matches-grid .innings-scores p {
+  font-size: 14px;
+}
+
+.matches-grid .match-footer {
+  width: 100%;
+  margin-top: auto;
+}
+
+@media (min-width: 1600px) {
+  .matches-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .matches-grid .match-card {
+    padding: 40px;
+  }
+}
+
+@media (max-width: 800px) {
+  .matches-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .matches-grid .match-card {
+    min-height: auto;
+    padding: 22px 16px;
+  }
+}
+
+.match-status {
+  display: inline-block;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.match-status.live {
+  color: #ff5555;
+  background: rgba(255, 85, 85, 0.12);
+}
+
+.match-status.upcoming {
+  color: #f5bd4f;
+  background: rgba(245, 189, 79, 0.12);
+}
+
+.match-status.completed {
+  color: #58d68d;
+  background: rgba(88, 214, 141, 0.12);
 }

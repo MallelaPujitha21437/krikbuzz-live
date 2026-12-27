@@ -22,7 +22,7 @@ public class DemoMatchSimulator {
 	private final MatchRepository matchRepository;
 	private final BallBroadcastService ballBroadcastService;
 	private final PredictionService predictionService;
-	@Value("${app.simulator.enabled:true}")
+	@Value("${app.simulator.enabled:false}")
 	private boolean simulatorEnabled;
 
 	public DemoMatchSimulator(BallRepository ballRepository, MatchRepository matchRepository,

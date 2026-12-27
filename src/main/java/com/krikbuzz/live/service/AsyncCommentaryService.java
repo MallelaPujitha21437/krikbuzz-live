@@ -1,5 +1,7 @@
+
 package com.krikbuzz.live.service;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.scheduling.annotation.Async;
@@ -14,13 +16,15 @@ import com.krikbuzz.live.websocket.LiveMatchWebSocketHandler;
 @Service
 public class AsyncCommentaryService {
 
-    private static final long COMMENTARY_INTERVAL_MS = 8000;
+    private static final long COMMENTARY_INTERVAL_MS = 60000;
 
     private final GroqCommentaryService groqCommentaryService;
     private final BallRepository ballRepository;
     private final LiveMatchWebSocketHandler webSocketHandler;
 
     private final AtomicLong lastCommentaryRequestAt = new AtomicLong(0);
+    private final AtomicBoolean commentaryInProgress =
+            new AtomicBoolean(false);
 
     public AsyncCommentaryService(
             GroqCommentaryService groqCommentaryService,
@@ -36,14 +40,19 @@ public class AsyncCommentaryService {
     @Transactional
     public void generateCommentary(Long ballId) {
 
+        if (!commentaryInProgress.compareAndSet(false, true)) {
+            return;
+        }
+
         try {
             long now = System.currentTimeMillis();
             long previous = lastCommentaryRequestAt.get();
 
-            if (now - previous < COMMENTARY_INTERVAL_MS
-                    || !lastCommentaryRequestAt.compareAndSet(previous, now)) {
+            if (now - previous < COMMENTARY_INTERVAL_MS) {
                 return;
             }
+
+            lastCommentaryRequestAt.set(now);
 
             Ball ball = ballRepository.findById(ballId)
                     .orElseThrow(() ->
@@ -56,6 +65,11 @@ public class AsyncCommentaryService {
                     Boolean.TRUE.equals(ball.getWicket()),
                     ball.getExtras()
             );
+
+            if (commentary == null || commentary.isBlank()) {
+                throw new IllegalStateException(
+                        "Groq returned empty commentary");
+            }
 
             if (commentary.length() > 200) {
                 commentary = commentary.substring(0, 200);
@@ -88,9 +102,19 @@ public class AsyncCommentaryService {
                     response
             );
 
+            System.out.println(
+                    "AI commentary generated successfully for ball ID: "
+                            + savedBall.getId());
+
         } catch (Exception exception) {
+
             System.err.println("AI commentary generation failed: "
                     + exception.getMessage());
+
+            exception.printStackTrace();
+
+        } finally {
+            commentaryInProgress.set(false);
         }
     }
 }

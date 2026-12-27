@@ -10,49 +10,39 @@ import com.krikbuzz.live.repository.MatchRepository;
 @Component
 public class DemoMatchInitializer implements CommandLineRunner {
 
-    private final MatchRepository matchRepository;
+	private final MatchRepository matchRepository;
 
-    public DemoMatchInitializer(MatchRepository matchRepository) {
-        this.matchRepository = matchRepository;
-    }
+	public DemoMatchInitializer(MatchRepository matchRepository) {
+		this.matchRepository = matchRepository;
+	}
 
-    @Override
-    public void run(String... args) {
+	@Override
+	public void run(String... args) {
 
-        createMatchIfMissing(
-            "demo",
-            "India",
-            "Australia",
-            "Narendra Modi Stadium"
-        );
+		createMatchIfMissing("demo", "India", "Australia", "Narendra Modi Stadium");
 
-        createMatchIfMissing(
-            "demo-t20",
-            "India",
-            "Australia",
-            "Narendra Modi Stadium"
-        );
-    }
+		createMatchIfMissing("demo-t20", "India", "Australia", "Narendra Modi Stadium");
+		createMatchIfMissing("demo-t20-live", "India", "Australia", "Narendra Modi Stadium, Ahmedabad");
+	}
 
-    private void createMatchIfMissing(
-            String id, String teamA, String teamB, String venue) {
+	private void createMatchIfMissing(String id, String teamA, String teamB, String venue) {
 
-        if (matchRepository.existsById(id)) {
-            System.out.println(id + " already exists.");
-            return;
-        }
+		if (matchRepository.existsById(id)) {
+			System.out.println(id + " already exists.");
+			return;
+		}
 
-        Match match = new Match();
+		Match match = new Match();
 
-        match.setId(id);
-        match.setTeamA(teamA);
-        match.setTeamB(teamB);
-        match.setVenue(venue);
-        match.setStatus(MatchStatus.LIVE);
-        match.setCurrentInnings(1);
+		match.setId(id);
+		match.setTeamA(teamA);
+		match.setTeamB(teamB);
+		match.setVenue(venue);
+		match.setStatus(MatchStatus.LIVE);
+		match.setCurrentInnings(1);
 
-        matchRepository.save(match);
+		matchRepository.save(match);
 
-        System.out.println(id + " created successfully.");
-    }
+		System.out.println(id + " created successfully.");
+	}
 }
